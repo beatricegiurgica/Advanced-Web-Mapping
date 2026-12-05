@@ -1,0 +1,408 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard - European Urban Planning{% endblock %}
+
+{% block head_extra %}
+<style>
+    #map { height: 600px; }
+    .control-panel {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .filter-section {
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+    .layer-toggle { margin: 5px 0; }
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+    .export-btn { margin: 5px; }
+    .loading { display: none; text-align: center; padding: 20px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <div class="row">
+        <!-- Control Panel -->
+        <div class="col-md-3">
+            <div class="control-panel">
+                <h5>📊 Data Overview</h5>
+                <div class="stats-card">
+                    <h6>Total Cities: <span id="total-cities">{{ total_cities }}</span></h6>
+                    <h6>Total Regions: <span id="total-regions">{{ total_regions }}</span></h6>
+                </div>
+
+                <div class="filter-section">
+                    <h6>🗺️ Map Layers</h6>
+                    <div class="layer-toggle">
+                        <input type="checkbox" id="show-cities" checked>
+                        <label for="show-cities">Show Cities</label>
+                    </div>
+                    <div class="layer-toggle">
+                        <input type="checkbox" id="show-regions" checked>
+                        <label for="show-regions">Show Regions</label>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h6>👥 Population Filters</h6>
+                    <div class="mb-2">
+                        <label class="form-label">City Population Range</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="number" id="city-pop-min" class="form-control form-control-sm" placeholder="Min" value="0">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" id="city-pop-max" class="form-control form-control-sm" placeholder="Max">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Region Population Range</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="number" id="region-pop-min" class="form-control form-control-sm" placeholder="Min" value="0">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" id="region-pop-max" class="form-control form-control-sm" placeholder="Max">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h6>📏 Area Filters</h6>
+                    <div class="mb-2">
+                        <label class="form-label">City Urban Area (km²)</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="number" id="city-area-min" class="form-control form-control-sm" placeholder="Min" step="0.1">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" id="city-area-max" class="form-control form-control-sm" placeholder="Max" step="0.1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Region Area (km²)</label>
+                        <div class="row">
+                            <div class="col-6">
+                                <input type="number" id="region-area-min" class="form-control form-control-sm" placeholder="Min">
+                            </div>
+                            <div class="col-6">
+                                <input type="number" id="region-area-max" class="form-control form-control-sm" placeholder="Max">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h6>🏛️ Category Filters</h6>
+                    <div class="mb-2">
+                        <label class="form-label">Country</label>
+                        <select id="country-filter" class="form-select form-select-sm">
+                            <option value="">All Countries</option>
+                            {% for country in countries %}
+                            <option value="{{ country }}">{{ country }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">City Type</label>
+                        <select id="city-type-filter" class="form-select form-select-sm">
+                            <option value="">All Types</option>
+                            {% for city_type in city_types %}
+                            <option value="{{ city_type }}">{{ city_type|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">Region Type</label>
+                        <select id="region-type-filter" class="form-select form-select-sm">
+                            <option value="">All Types</option>
+                            {% for region_type in region_types %}
+                            <option value="{{ region_type }}">{{ region_type|title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button id="apply-filters" class="btn btn-primary">Apply Filters</button>
+                    <button id="clear-filters" class="btn btn-outline-secondary">Clear All</button>
+                </div>
+
+                <div class="filter-section mt-3">
+                    <h6>📥 Export Data</h6>
+                    <button id="export-cities" class="btn btn-outline-success export-btn">Cities GeoJSON</button>
+                    <button id="export-regions" class="btn btn-outline-success export-btn">Regions GeoJSON</button>
+                    <button id="export-statistics" class="btn btn-outline-info export-btn">Statistics</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div class="col-md-9">
+            <div class="position-relative">
+                <div id="map"></div>
+                <div class="loading" id="loading">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p>Loading data...</p>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Cities Displayed</h5>
+                                <h3 class="text-primary" id="cities-count">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Regions Displayed</h5>
+                                <h3 class="text-success" id="regions-count">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <h5 class="card-title">Total Population</h5>
+                                <h3 class="text-info" id="total-population">0</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const map = L.map('map').setView([54.5, 15.2], 4);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    let citiesLayer = L.layerGroup().addTo(map);
+    let regionsLayer = L.layerGroup().addTo(map);
+    let currentCities = [];
+    let currentRegions = [];
+
+    function showLoading(show) {
+        document.getElementById('loading').style.display = show ? 'block' : 'none';
+    }
+
+    function getCityColor(cityType) {
+        const colors = { 'capital': '#e74c3c', 'major': '#f39c12', 'regional': '#3498db', 'town': '#95a5a6' };
+        return colors[cityType] || '#95a5a6';
+    }
+
+    function getRegionColor(density) {
+        if (density > 500) return '#8e44ad';
+        if (density > 200) return '#e74c3c';
+        if (density > 100) return '#f39c12';
+        if (density > 50) return '#f1c40f';
+        return '#2ecc71';
+    }
+
+    async function loadCities(filters = {}) {
+        try {
+            const params = new URLSearchParams(filters);
+            const response = await fetch(`/api/cities/?${params}`);
+            const data = await response.json();
+            const features = Array.isArray(data.features) ? data.features : [];
+            currentCities = features;
+            displayCities(features);
+        } catch (e) {
+            console.error('Error loading cities:', e);
+            currentCities = [];
+        }
+    }
+
+    async function loadRegions(filters = {}) {
+        try {
+            const params = new URLSearchParams(filters);
+            const response = await fetch(`/api/regions/?${params}`);
+            const data = await response.json();
+            const features = Array.isArray(data.features) ? data.features : [];
+            currentRegions = features;
+            displayRegions(features);
+        } catch (e) {
+            console.error('Error loading regions:', e);
+            currentRegions = [];
+        }
+    }
+
+    function displayCities(cities) {
+        citiesLayer.clearLayers();
+        cities.forEach(city => {
+            if (!city.geometry || !city.geometry.coordinates) return;
+            const [lng, lat] = city.geometry.coordinates;
+            const p = city.properties;
+            const population = p.population || 0;
+            const radius = Math.max(3, Math.sqrt(population / 10000));
+            const marker = L.circleMarker([lat, lng], {
+                radius,
+                fillColor: getCityColor(p.city_type),
+                color: '#ffffff',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            });
+            marker.bindPopup(`<b>${p.name}, ${p.country}</b><br>Population: ${population.toLocaleString()}<br>Type: ${p.city_type}`);
+            citiesLayer.addLayer(marker);
+        });
+        document.getElementById('cities-count').textContent = cities.length;
+    }
+
+    function displayRegions(regions) {
+        regionsLayer.clearLayers();
+        regions.forEach(region => {
+            if (!region.geometry || !region.geometry.coordinates) return;
+            const p = region.properties;
+            const layer = L.geoJSON(region, {
+                style: {
+                    fillColor: getRegionColor(p.population_density || 0),
+                    weight: 1,
+                    opacity: 1,
+                    color: '#666666',
+                    fillOpacity: 0.5
+                }
+            });
+            layer.bindPopup(`<b>${p.name}, ${p.country}</b><br>Type: ${p.region_type}<br>Population: ${(p.total_population || 0).toLocaleString()}<br>Area: ${(p.area_km2 || 0).toLocaleString()} km²`);
+            regionsLayer.addLayer(layer);
+        });
+        document.getElementById('regions-count').textContent = regions.length;
+    }
+
+    function updatePopulation() {
+        const total = currentCities.reduce((sum, c) => sum + ((c.properties && c.properties.population) || 0), 0);
+        document.getElementById('total-population').textContent = total.toLocaleString();
+    }
+
+    function getCurrentFilters() {
+        const cityFilters = {};
+        const regionFilters = {};
+
+        const cityPopMin = document.getElementById('city-pop-min').value;
+        const cityPopMax = document.getElementById('city-pop-max').value;
+        if (cityPopMin) cityFilters.population_min = cityPopMin;
+        if (cityPopMax) cityFilters.population_max = cityPopMax;
+
+        const regionPopMin = document.getElementById('region-pop-min').value;
+        const regionPopMax = document.getElementById('region-pop-max').value;
+        if (regionPopMin) regionFilters.population_min = regionPopMin;
+        if (regionPopMax) regionFilters.population_max = regionPopMax;
+
+        const cityAreaMin = document.getElementById('city-area-min').value;
+        const cityAreaMax = document.getElementById('city-area-max').value;
+        if (cityAreaMin) cityFilters.urban_area_min = cityAreaMin;
+        if (cityAreaMax) cityFilters.urban_area_max = cityAreaMax;
+
+        const regionAreaMin = document.getElementById('region-area-min').value;
+        const regionAreaMax = document.getElementById('region-area-max').value;
+        if (regionAreaMin) regionFilters.area_min = regionAreaMin;
+        if (regionAreaMax) regionFilters.area_max = regionAreaMax;
+
+        const country = document.getElementById('country-filter').value;
+        const cityType = document.getElementById('city-type-filter').value;
+        const regionType = document.getElementById('region-type-filter').value;
+        if (country) { cityFilters.country = country; regionFilters.country = country; }
+        if (cityType) cityFilters.city_type = cityType;
+        if (regionType) regionFilters.region_type = regionType;
+
+        return { cities: cityFilters, regions: regionFilters };
+    }
+
+    async function applyFilters() {
+        showLoading(true);
+        const filters = getCurrentFilters();
+        await Promise.all([loadCities(filters.cities), loadRegions(filters.regions)]);
+        updatePopulation();
+        showLoading(false);
+    }
+
+    function clearFilters() {
+        document.querySelectorAll('input[type="number"], select').forEach(el => el.value = '');
+        loadInitialData();
+    }
+
+    async function exportData(type) {
+        const filters = getCurrentFilters();
+        const params = new URLSearchParams(filters[type] || {});
+        const response = await fetch(`/api/${type}/?${params}`);
+        const data = await response.json();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${type}_export.geojson`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    async function exportStatistics() {
+        const [cityStats, regionStats] = await Promise.all([
+            fetch('/api/cities/statistics/').then(r => r.json()),
+            fetch('/api/regions/statistics/').then(r => r.json())
+        ]);
+        const stats = { export_date: new Date().toISOString(), city_statistics: cityStats, region_statistics: regionStats };
+        const blob = new Blob([JSON.stringify(stats, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'statistics_export.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    async function loadInitialData() {
+        showLoading(true);
+        await Promise.all([loadCities(), loadRegions()]);
+        updatePopulation();
+        showLoading(false);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('apply-filters').addEventListener('click', applyFilters);
+        document.getElementById('clear-filters').addEventListener('click', clearFilters);
+        document.getElementById('show-cities').addEventListener('change', e => {
+            e.target.checked ? map.addLayer(citiesLayer) : map.removeLayer(citiesLayer);
+        });
+        document.getElementById('show-regions').addEventListener('change', e => {
+            e.target.checked ? map.addLayer(regionsLayer) : map.removeLayer(regionsLayer);
+        });
+        document.getElementById('export-cities').addEventListener('click', () => exportData('cities'));
+        document.getElementById('export-regions').addEventListener('click', () => exportData('regions'));
+        document.getElementById('export-statistics').addEventListener('click', exportStatistics);
+        loadInitialData();
+    });
+</script>
+{% endblock %}

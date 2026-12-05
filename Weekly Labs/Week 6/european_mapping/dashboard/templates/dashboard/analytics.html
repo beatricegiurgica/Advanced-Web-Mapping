@@ -1,0 +1,146 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Analytics — European Mapping{% endblock %}
+
+{% block content %}
+<h4 class="mb-4">Analytics Dashboard</h4>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ city_stats.total }}</div>
+            <div class="stat-label">Total Cities</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ city_stats.total_population|default:0|floatformat:0 }}</div>
+            <div class="stat-label">Total Population</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ city_stats.avg_gdp|default:0|floatformat:0 }}</div>
+            <div class="stat-label">Avg GDP/Capita ($)</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="stat-value">{{ city_stats.avg_unemployment|default:0|floatformat:1 }}%</div>
+            <div class="stat-label">Avg Unemployment</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Cities by Country</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Country</th><th>Cities</th><th>Total Population</th><th>Avg GDP</th></tr></thead>
+                    <tbody>
+                        {% for row in cities_by_country %}
+                        <tr>
+                            <td>{{ row.country }}</td>
+                            <td>{{ row.city_count }}</td>
+                            <td>{{ row.total_population|floatformat:0 }}</td>
+                            <td>{% if row.avg_gdp %}${{ row.avg_gdp|floatformat:0 }}{% else %}—{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Cities by Type</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Type</th><th>Count</th><th>Avg Population</th></tr></thead>
+                    <tbody>
+                        {% for row in cities_by_type %}
+                        <tr>
+                            <td class="text-capitalize">{{ row.city_type }}</td>
+                            <td>{{ row.count }}</td>
+                            <td>{{ row.avg_population|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Top 10 Cities by Population</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>#</th><th>City</th><th>Country</th><th>Population</th></tr></thead>
+                    <tbody>
+                        {% for city in top_cities_population %}
+                        <tr>
+                            <td class="text-muted">{{ forloop.counter }}</td>
+                            <td>{{ city.name }}</td>
+                            <td>{{ city.country }}</td>
+                            <td>{{ city.population|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Top 10 Cities by GDP/Capita</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>#</th><th>City</th><th>Country</th><th>GDP/Capita</th></tr></thead>
+                    <tbody>
+                        {% for city in top_cities_gdp %}
+                        <tr>
+                            <td class="text-muted">{{ forloop.counter }}</td>
+                            <td>{{ city.name }}</td>
+                            <td>{{ city.country }}</td>
+                            <td>${{ city.gdp_per_capita|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if region_stats.total %}
+<div class="row g-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Region Statistics by Country</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Country</th><th>Regions</th><th>Total Population</th><th>Total Area (km²)</th></tr></thead>
+                    <tbody>
+                        {% for row in regions_by_country %}
+                        <tr>
+                            <td>{{ row.country }}</td>
+                            <td>{{ row.region_count }}</td>
+                            <td>{{ row.total_pop|floatformat:0 }}</td>
+                            <td>{{ row.total_area|floatformat:0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

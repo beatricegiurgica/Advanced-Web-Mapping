@@ -1,0 +1,51 @@
+from django.contrib.gis.db import models
+from django.contrib.gis.geos import Point
+
+
+class City(models.Model):
+    CITY_TYPE_CHOICES = [
+        ('capital', 'Capital City'),
+        ('major', 'Major City'),
+        ('regional', 'Regional City'),
+        ('town', 'Town'),
+    ]
+
+    name = models.CharField(max_length=100)
+    country = models.CharField(max_length=100)
+    population = models.IntegerField()
+
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    location = models.PointField(srid=4326)
+    elevation = models.IntegerField(null=True, blank=True)
+
+    city_type = models.CharField(max_length=20, choices=CITY_TYPE_CHOICES, default='town')
+    urban_area_km2 = models.FloatField(null=True, blank=True)
+    population_density = models.FloatField(null=True, blank=True)
+
+    gdp_per_capita = models.IntegerField(null=True, blank=True)
+    unemployment_rate = models.FloatField(null=True, blank=True)
+    green_space_percentage = models.FloatField(null=True, blank=True)
+
+    region_code = models.CharField(max_length=10, blank=True, null=True)
+    population_year = models.IntegerField(null=True, blank=True)
+    data_source = models.CharField(max_length=100, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_updated = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        if self.latitude is not None and self.longitude is not None:
+            self.location = Point(float(self.longitude), float(self.latitude), srid=4326)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.name}, {self.country}"
+
+    class Meta:
+        db_table = 'cities_city'
+        unique_together = ['name', 'country']
+        indexes = [
+            models.Index(fields=['country']),
+            models.Index(fields=['city_type']),
+            models.Index(fields=['population']),
+        ]
