@@ -20,4 +20,4 @@
 ![API response](screenshots/06_api_json.png)
 
 ### pgAdmin query
-![pgAdmin query](screenshots/08_pgadmin_query.png)
+![pgAdmin query](screenshots/07_pgadmin_query.png)
