@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="ie.tud.everydayradius" version="2.0.0" xmlns="http://www.w3.org/ns/widgets">
+    <name>EverydayRadius</name>
+    <description>
+        Discover the everyday places that make a neighbourhood yours.
+        A Location-Based Services application for Ireland.
+    </description>
+    <author email="c21436494@mytudublin.ie" href="https://tud.ie">
+        TUD Student Project
+    </author>
+
+    <content src="index.html" />
+
+    <!-- Allow all origins (required for Nominatim, OSM tiles, Django backend) -->
+    <access origin="*" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <allow-intent href="geo:*" />
+    <allow-intent href="maps:*" />
+
+    <!-- CSP: allow inline scripts + external resources needed by the app -->
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src * 'unsafe-inline' 'unsafe-eval' data: gap: content:;" />
+
+    <preference name="Orientation" value="default" />
+    <preference name="target-device" value="universal" />
+    <preference name="fullscreen" value="false" />
+    <preference name="DisallowOverscroll" value="true" />
+    <preference name="StatusBarOverlaysWebView" value="false" />
+    <preference name="StatusBarBackgroundColor" value="#1C3C35" />
+    <preference name="StatusBarStyle" value="lightcontent" />
+
+    <!-- Android -->
+    <platform name="android">
+        <preference name="android-minSdkVersion" value="24" />
+        <preference name="android-targetSdkVersion" value="34" />
+        <allow-intent href="market:*" />
+    </platform>
+</widget>

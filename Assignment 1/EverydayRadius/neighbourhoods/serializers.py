@@ -1,7 +1,9 @@
 from rest_framework import serializers
 from rest_framework_gis.serializers import GeoFeatureModelSerializer
-from .models import PointOfInterest
 from django.contrib.gis.geos import Point
+
+from .models import PointOfInterest, SavedPlace
+
 
 class POIListSerializer(serializers.ModelSerializer):
     latitude = serializers.ReadOnlyField()
@@ -10,7 +12,11 @@ class POIListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PointOfInterest
-        fields = ['id', 'name', 'category', 'category_display', 'address', 'latitude', 'longitude']
+        fields = [
+            'id', 'name', 'category', 'category_display',
+            'address', 'latitude', 'longitude', 'is_user_submitted',
+        ]
+
 
 class POIDetailSerializer(serializers.ModelSerializer):
     latitude = serializers.ReadOnlyField()
@@ -19,7 +25,12 @@ class POIDetailSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PointOfInterest
-        fields = ['id', 'name', 'category', 'category_display', 'address', 'description', 'latitude', 'longitude', 'created_at', 'updated_at']
+        fields = [
+            'id', 'name', 'category', 'category_display',
+            'address', 'description', 'latitude', 'longitude',
+            'is_user_submitted', 'created_at', 'updated_at',
+        ]
+
 
 class POIGeoJSONSerializer(GeoFeatureModelSerializer):
     category_display = serializers.CharField(source='get_category_display', read_only=True)
@@ -28,6 +39,7 @@ class POIGeoJSONSerializer(GeoFeatureModelSerializer):
         model = PointOfInterest
         geo_field = 'location'
         fields = ['id', 'name', 'category', 'category_display', 'address', 'description']
+
 
 class POICreateSerializer(serializers.ModelSerializer):
     latitude = serializers.FloatField(write_only=True)
@@ -50,18 +62,40 @@ class POICreateSerializer(serializers.ModelSerializer):
     def validate_category(self, value):
         valid = [c[0] for c in PointOfInterest.CATEGORY_CHOICES]
         if value not in valid:
-            raise serializers.ValidationError(f"Category must be one of: {', '.join(valid)}")
+            raise serializers.ValidationError(
+                f"Category must be one of: {', '.join(valid)}"
+            )
         return value
 
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("Name cannot be blank.")
+        return value.strip()
+
     def create(self, validated_data):
-        latitude = validated_data.pop('latitude')
-        longitude = validated_data.pop('longitude')
-        validated_data['location'] = Point(longitude, latitude, srid=4326)
+        lat = validated_data.pop('latitude')
+        lon = validated_data.pop('longitude')
+        validated_data['location'] = Point(lon, lat, srid=4326)
+        validated_data['is_user_submitted'] = True
         return super().create(validated_data)
 
     def update(self, instance, validated_data):
-        latitude = validated_data.pop('latitude', None)
-        longitude = validated_data.pop('longitude', None)
-        if latitude is not None and longitude is not None:
-            validated_data['location'] = Point(longitude, latitude, srid=4326)
+        lat = validated_data.pop('latitude', None)
+        lon = validated_data.pop('longitude', None)
+        if lat is not None and lon is not None:
+            validated_data['location'] = Point(lon, lat, srid=4326)
         return super().update(instance, validated_data)
+
+
+class SavedPlaceSerializer(serializers.ModelSerializer):
+    poi = POIDetailSerializer(read_only=True)
+    poi_id = serializers.PrimaryKeyRelatedField(
+        queryset=PointOfInterest.objects.all(),
+        source='poi',
+        write_only=True,
+    )
+
+    class Meta:
+        model = SavedPlace
+        fields = ['id', 'poi', 'poi_id', 'saved_at']
+        read_only_fields = ['id', 'saved_at']

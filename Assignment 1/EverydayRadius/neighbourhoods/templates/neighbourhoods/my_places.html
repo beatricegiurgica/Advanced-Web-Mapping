@@ -1,0 +1,321 @@
+{% extends 'neighbourhoods/base.html' %}
+{% block title %}My Places — EverydayRadius{% endblock %}
+{% block nav_my %}active{% endblock %}
+{% block bnav_my %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    #my-wrap { padding: 32px; max-width: 1000px; }
+
+    .my-header { margin-bottom: 28px; }
+    .my-header h1 { font-size: 1.8rem; font-weight: 600; color: #1C3C35; margin-bottom: 4px; }
+    .my-header p { color: #9BA8A3; font-size: 0.9rem; margin: 0; }
+
+    #add-form-wrap, #my-list-wrap { display: none; }
+
+    /* ── Tabs ── */
+    .my-tabs { display: flex; gap: 4px; margin-bottom: 20px; }
+    .my-tab {
+        padding: 7px 18px; border-radius: 20px;
+        font-size: 0.84rem; font-weight: 500; cursor: pointer;
+        border: 1px solid #D4CFC6; background: white; color: #5C6B66;
+    }
+    .my-tab.active { background: #1C3C35; color: white; border-color: #1C3C35; }
+
+    /* ── Form ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+    .form-col label { font-size: 0.82rem; font-weight: 500; color: #1C3C35; margin-bottom: 4px; display: block; }
+    .form-col input, .form-col select, .form-col textarea {
+        width: 100%; border: 1px solid #D4CFC6; border-radius: 10px;
+        padding: 9px 12px; font-size: 0.85rem; outline: none;
+        font-family: inherit; color: #1C3C35; background: white;
+    }
+    .form-col input:focus, .form-col select:focus, .form-col textarea:focus { border-color: #1C3C35; }
+    .form-col textarea { resize: vertical; min-height: 80px; }
+    .char-count { font-size: 0.72rem; color: #9BA8A3; text-align: right; margin-top: 2px; }
+    .form-hint { font-size: 0.74rem; color: #9BA8A3; margin-top: 3px; }
+    .coord-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-primary { background: #1C3C35; color: white; border: none; border-radius: 10px; padding: 10px 24px; font-size: 0.85rem; font-weight: 500; cursor: pointer; }
+    .btn-primary:hover { background: #16302A; }
+    .btn-secondary { background: white; border: 1px solid #D4CFC6; color: #5C6B66; border-radius: 10px; padding: 10px 18px; font-size: 0.85rem; cursor: pointer; }
+    .btn-secondary:hover { background: #F5F3EF; }
+
+    /* ── Map col ── */
+    .map-col { display: flex; flex-direction: column; gap: 10px; }
+    .map-col h6 { font-size: 0.88rem; font-weight: 600; color: #1C3C35; margin: 0; }
+    .map-col p { font-size: 0.78rem; color: #9BA8A3; margin: 0; }
+    #pin-map { height: 420px; border-radius: 12px; border: 1px solid #E8E4DC; }
+    .pin-coords {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 12px; border: 1px solid #E8E4DC; border-radius: 10px;
+        font-size: 0.8rem; color: #5C6B66; background: #F5F3EF;
+    }
+    .gps-row { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.8rem; color: #1C3C35; font-weight: 500; }
+    .privacy-box { background: #F5F3EF; border-radius: 10px; padding: 12px 14px; font-size: 0.78rem; color: #5C6B66; }
+    .privacy-box strong { display: block; color: #1C3C35; margin-bottom: 2px; font-size: 0.82rem; }
+
+    .form-error { color: #c0392b; font-size: 0.8rem; margin-top: 4px; display: none; }
+    .alert-success { background: #EAF5EF; border: 1px solid #c3e6cb; color: #155724; padding: 10px 14px; border-radius: 10px; font-size: 0.84rem; display: none; margin-bottom: 16px; }
+
+    /* ── My places list ── */
+    #my-poi-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+    .my-poi-card { background: white; border: 1px solid #E8E4DC; border-radius: 12px; padding: 14px; }
+    .my-poi-card .poi-name { font-size: 0.9rem; font-weight: 600; color: #1C3C35; margin-bottom: 2px; }
+    .my-poi-card .poi-cat { font-size: 0.72rem; color: #9BA8A3; text-transform: uppercase; font-weight: 500; letter-spacing: 0.04em; margin-bottom: 6px; }
+    .my-poi-card .poi-addr { font-size: 0.78rem; color: #5C6B66; margin-bottom: 10px; }
+    .my-poi-card .poi-actions { display: flex; gap: 6px; }
+    .poi-action { flex: 1; padding: 6px; border-radius: 7px; font-size: 0.75rem; font-weight: 500; cursor: pointer; border: 1px solid #D4CFC6; background: white; color: #1C3C35; text-align: center; }
+    .poi-action.del { color: #c0392b; border-color: #f5c6cb; }
+    .poi-action:hover { background: #F5F3EF; }
+
+    @media (max-width: 768px) {
+        #my-wrap { padding: 20px 16px; }
+        .form-grid { grid-template-columns: 1fr; }
+        .my-header h1 { font-size: 1.4rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if not user.is_authenticated %}
+<div style="max-width:480px;margin:80px auto;padding:0 20px;text-align:center;">
+    <div style="font-size:2.5rem;margin-bottom:16px;">&#43;&#9906;</div>
+    <h2 style="font-size:1.4rem;font-weight:600;color:#1C3C35;margin-bottom:8px;">Login to add your places</h2>
+    <p style="color:#9BA8A3;font-size:0.9rem;margin-bottom:24px;">Create an account to submit your own favourite spots to the map.</p>
+    <a href="/accounts/login/?next=/my-places/" style="display:inline-block;background:#1C3C35;color:white;padding:10px 28px;border-radius:8px;font-weight:600;text-decoration:none;margin-right:8px;">Log in</a>
+    <a href="/accounts/register/" style="display:inline-block;background:#F5F3EF;color:#1C3C35;padding:10px 28px;border-radius:8px;font-weight:600;text-decoration:none;border:1px solid #D4CFC6;">Register</a>
+</div>
+{% else %}
+<div id="my-wrap">
+    <div class="my-header">
+        <h1 id="page-title">Make room for a new favourite.</h1>
+        <p id="page-sub">Add the everyday spots that make this neighbourhood yours.</p>
+    </div>
+
+    <div class="my-tabs">
+        <button class="my-tab active" id="tab-add" onclick="showTab('add')">&#43; Add a place</button>
+        <button class="my-tab" id="tab-list" onclick="showTab('list')">My submitted places</button>
+    </div>
+
+    <div id="add-form-wrap">
+        <div id="form-success" class="alert-success">&#10003; Place added successfully! <a href="/">View on map</a></div>
+
+        <div class="form-grid">
+            <div class="form-col">
+                <form id="add-poi-form" novalidate>
+                    <div class="mb-3">
+                        <label for="poi-name">Place name *</label>
+                        <input type="text" id="poi-name" placeholder="e.g. Your favourite neighbourhood café" maxlength="200">
+                        <div class="form-error" id="err-name"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="poi-category">Category *</label>
+                        <select id="poi-category">
+                            <option value="">Select a category</option>
+                            <option value="food">Food &amp; Drink</option>
+                            <option value="supermarket">Supermarket</option>
+                            <option value="transport">Public Transport</option>
+                            <option value="park">Park &amp; Green Space</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="school">School &amp; Education</option>
+                            <option value="nightlife">Nightlife</option>
+                            <option value="health">Health &amp; Pharmacy</option>
+                        </select>
+                        <div class="form-error" id="err-category"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="poi-desc">Description</label>
+                        <textarea id="poi-desc" placeholder="What makes this place useful, special, or worth coming back to?" maxlength="300"></textarea>
+                        <div class="char-count"><span id="desc-count">0</span> / 300 characters</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="poi-address">Address</label>
+                        <input type="text" id="poi-address" placeholder="Search for an address">
+                    </div>
+
+                    <div class="coord-row mb-3">
+                        <div>
+                            <label for="poi-lat">Latitude *</label>
+                            <input type="number" id="poi-lat" step="any" placeholder="53.3441" min="-90" max="90">
+                            <div class="form-error" id="err-lat"></div>
+                        </div>
+                        <div>
+                            <label for="poi-lon">Longitude *</label>
+                            <input type="number" id="poi-lon" step="any" placeholder="-6.2675" min="-180" max="180">
+                            <div class="form-error" id="err-lon"></div>
+                        </div>
+                    </div>
+                    <div class="form-hint">Decimal degrees (WGS 84). Click the map or use GPS to fill these in automatically.</div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">&#43; Add place</button>
+                        <button type="button" class="btn-secondary" onclick="resetForm()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="map-col">
+                <h6>Pin the right spot</h6>
+                <p>Click the map to drop a pin. Your coordinates will fill in automatically.</p>
+                <div id="pin-map"></div>
+                <div class="pin-coords">
+                    <span>&#9906;</span>
+                    <span id="pin-label">No pin dropped yet.</span>
+                </div>
+                <div class="gps-row" id="gps-btn-form">
+                    <span>&#8982;</span> Use my current location
+                </div>
+                <div class="privacy-box">
+                    <strong>Just for your everyday.</strong>
+                    Places you add appear on the shared map so others can discover them too.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="my-list-wrap">
+        <div id="my-poi-list"></div>
+        <div id="my-empty" style="display:none;text-align:center;padding:40px;color:#9BA8A3;font-size:0.85rem;">
+            You haven&rsquo;t submitted any places yet. <a href="javascript:void(0)" onclick="showTab('add')" style="color:#1C3C35;">Add your first one &rarr;</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Pin map ────────────────────────────────────────────────────────────────
+const pinMap = L.map('pin-map').setView([53.3441, -6.2675], 13);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, crossOrigin: '',
+}).addTo(pinMap);
+
+let pinMarker = null;
+
+function setPin(lat, lon) {
+    if (pinMarker) pinMap.removeLayer(pinMarker);
+    pinMarker = L.marker([lat, lon]).addTo(pinMap);
+    pinMap.setView([lat, lon], 16);
+    document.getElementById('poi-lat').value = lat.toFixed(6);
+    document.getElementById('poi-lon').value = lon.toFixed(6);
+    document.getElementById('pin-label').textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+}
+
+pinMap.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+
+document.getElementById('gps-btn-form').addEventListener('click', () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(pos => setPin(pos.coords.latitude, pos.coords.longitude));
+});
+
+// ── Tabs ───────────────────────────────────────────────────────────────────
+function showTab(tab) {
+    document.querySelectorAll('.my-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('add-form-wrap').style.display = tab === 'add' ? 'block' : 'none';
+    document.getElementById('my-list-wrap').style.display = tab === 'list' ? 'block' : 'none';
+    if (tab === 'list') loadMyPlaces();
+    if (tab === 'add') setTimeout(() => pinMap.invalidateSize(), 50);
+}
+showTab('add');
+
+// ── Char count ─────────────────────────────────────────────────────────────
+document.getElementById('poi-desc').addEventListener('input', e => {
+    document.getElementById('desc-count').textContent = e.target.value.length;
+});
+
+// ── Form submit ────────────────────────────────────────────────────────────
+document.getElementById('add-poi-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('poi-name').value.trim();
+    const cat  = document.getElementById('poi-category').value;
+    const lat  = parseFloat(document.getElementById('poi-lat').value);
+    const lon  = parseFloat(document.getElementById('poi-lon').value);
+    const desc = document.getElementById('poi-desc').value.trim();
+    const addr = document.getElementById('poi-address').value.trim();
+
+    let valid = true;
+    ['err-name','err-category','err-lat','err-lon'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+    });
+
+    if (!name) { showErr('err-name', 'Name is required.'); valid = false; }
+    if (!cat)  { showErr('err-category', 'Please select a category.'); valid = false; }
+    if (isNaN(lat) || lat < -90 || lat > 90) { showErr('err-lat', 'Valid latitude required.'); valid = false; }
+    if (isNaN(lon) || lon < -180 || lon > 180) { showErr('err-lon', 'Valid longitude required.'); valid = false; }
+    if (!valid) return;
+
+    fetch('/api/pois/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken')},
+        body: JSON.stringify({name, category: cat, description: desc, address: addr, latitude: lat, longitude: lon}),
+    }).then(r => r.json()).then(data => {
+        if (data.error) { showErr('err-name', data.error); return; }
+        document.getElementById('form-success').style.display = 'block';
+        resetForm();
+        setTimeout(() => { document.getElementById('form-success').style.display = 'none'; }, 4000);
+    }).catch(() => { showErr('err-name', 'Submission failed. Try again.'); });
+});
+
+function showErr(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg; el.style.display = 'block';
+}
+
+function resetForm() {
+    document.getElementById('add-poi-form').reset();
+    document.getElementById('desc-count').textContent = '0';
+    document.getElementById('pin-label').textContent = 'No pin dropped yet.';
+    if (pinMarker) { pinMap.removeLayer(pinMarker); pinMarker = null; }
+    ['err-name','err-category','err-lat','err-lon'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+    });
+}
+
+// ── My submitted places list ───────────────────────────────────────────────
+function loadMyPlaces() {
+    fetch('/api/pois/?is_user_submitted=true&mine=true&page_size=100')
+        .then(r => r.json()).then(data => {
+            const list = document.getElementById('my-poi-list');
+            const empty = document.getElementById('my-empty');
+            const results = data.results || [];
+            if (!results.length) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+            empty.style.display = 'none';
+            list.innerHTML = results.map(p => `
+                <div class="my-poi-card">
+                    <div class="poi-name">${p.name}</div>
+                    <div class="poi-cat">${p.category_display}</div>
+                    <div class="poi-addr">${p.address || 'No address'}</div>
+                    <div class="poi-actions">
+                        <button class="poi-action del" onclick="deleteMyPOI(${p.id}, this)">&#10005; Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        });
+}
+
+function deleteMyPOI(id, btn) {
+    if (!confirm('Delete this place?')) return;
+    btn.disabled = true;
+    fetch(`/api/pois/${id}/`, {
+        method: 'DELETE',
+        headers: {'X-CSRFToken': getCookie('csrftoken')},
+    }).then(r => {
+        if (r.ok || r.status === 204) loadMyPlaces();
+        else btn.disabled = false;
+    });
+}
+
+function getCookie(name) {
+    const val = `; ${document.cookie}`;
+    const parts = val.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return '';
+}
+</script>
+{% endblock %}

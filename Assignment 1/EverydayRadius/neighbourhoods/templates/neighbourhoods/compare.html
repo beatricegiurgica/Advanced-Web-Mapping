@@ -1,0 +1,618 @@
+{% extends "neighbourhoods/base.html" %}
+{% block title %}Compare — EverydayRadius{% endblock %}
+{% block nav_compare %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    #compare-wrap { padding: 28px 32px; max-width: 1200px; }
+    .compare-header { margin-bottom: 20px; }
+    .compare-header h1 { font-size: 1.7rem; font-weight: 600; color: #1C3C35; margin-bottom: 4px; }
+    .compare-header p { color: #9BA8A3; font-size: 0.9rem; margin: 0; }
+
+    /* Mode selector */
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; }
+    .mode-tab {
+        padding: 7px 16px; border-radius: 20px; border: 1.5px solid #D4CFC6;
+        background: white; color: #5C6B66; font-size: 0.82rem; font-weight: 500; cursor: pointer;
+    }
+    .mode-tab:hover { border-color: #1C3C35; color: #1C3C35; }
+    .mode-tab.active { background: #1C3C35; color: white; border-color: #1C3C35; }
+    .mode-desc { font-size: 0.8rem; color: #9BA8A3; margin-bottom: 20px; padding: 10px 14px; background: #F5F3EF; border-radius: 8px; }
+
+    /* Input area */
+    .compare-inputs {
+        display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px;
+        align-items: end; margin-bottom: 20px;
+    }
+    .compare-inputs .vs { font-size: 0.9rem; font-weight: 700; color: #9BA8A3; padding-bottom: 10px; text-align: center; }
+    .input-group label { font-size: 0.82rem; font-weight: 600; color: #1C3C35; margin-bottom: 5px; display: block; }
+    .input-group input, .input-group select {
+        width: 100%; padding: 10px 12px; border: 1px solid #D4CFC6;
+        border-radius: 10px; font-size: 0.88rem; outline: none; box-sizing: border-box; background: white;
+    }
+    .input-group input:focus, .input-group select:focus { border-color: #1C3C35; }
+
+    /* Radius + compare btn */
+    .compare-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+    .radius-label { font-size: 0.82rem; font-weight: 600; color: #1C3C35; }
+    .radius-btn {
+        padding: 5px 12px; border-radius: 20px; border: 1px solid #D4CFC6;
+        background: white; color: #5C6B66; font-size: 0.82rem; cursor: pointer; font-weight: 500;
+    }
+    .radius-btn.active { background: #1C3C35; color: white; border-color: #1C3C35; }
+    #compare-btn {
+        margin-left: auto; padding: 9px 24px; background: #1C3C35; color: white;
+        border: none; border-radius: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    }
+    #compare-btn:hover { background: #16302A; }
+
+    /* Weights panel */
+    #weights-panel {
+        display: none; background: #F5F3EF; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;
+    }
+    #weights-panel h4 { font-size: 0.85rem; font-weight: 700; color: #1C3C35; margin-bottom: 12px; }
+    .weight-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .weight-row label { font-size: 0.78rem; color: #5C6B66; width: 80px; flex-shrink: 0; }
+    .weight-row input[type=range] { flex: 1; accent-color: #1C3C35; }
+    .weight-val { font-size: 0.75rem; font-weight: 600; color: #1C3C35; width: 32px; text-align: right; }
+    .weights-note { font-size: 0.72rem; color: #9BA8A3; margin-top: 8px; }
+
+    /* Map preview */
+    #compare-map-wrap { margin-bottom: 20px; border-radius: 14px; overflow: hidden; border: 1px solid #E8E4DC; }
+    #compare-map { height: 220px; }
+
+    /* Results */
+    #compare-results { display: none; }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    .compare-card { border: 1px solid #E8E4DC; border-radius: 14px; overflow: hidden; background: white; }
+    .compare-card-header { padding: 16px 20px 12px; border-bottom: 1px solid #E8E4DC; }
+    .area-label { font-size: 0.7rem; color: #9BA8A3; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .area-name { font-size: 1rem; font-weight: 600; color: #1C3C35; }
+    .area-score { display: inline-block; margin-top: 6px; font-size: 1.5rem; font-weight: 700; color: #1C3C35; }
+    .area-score span { font-size: 0.8rem; color: #9BA8A3; font-weight: 400; }
+    .compare-card-body { padding: 14px 20px; }
+
+    .sc-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+    .sc-label { font-size: 0.75rem; color: #5C6B66; width: 80px; flex-shrink: 0; }
+    .sc-bar-wrap { flex: 1; height: 8px; background: #E8E4DC; border-radius: 4px; overflow: hidden; }
+    .sc-bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+    .sc-bar.a { background: #1C3C35; }
+    .sc-bar.b { background: #4a7fb5; }
+    .sc-score { font-size: 0.72rem; font-weight: 600; color: #1C3C35; width: 24px; text-align: right; flex-shrink: 0; }
+
+    /* Country stats */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 20px; }
+    .stat-item { background: #F5F3EF; border-radius: 8px; padding: 10px 12px; }
+    .stat-label { font-size: 0.7rem; color: #9BA8A3; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 0.95rem; font-weight: 600; color: #1C3C35; margin-top: 2px; }
+
+    /* Verdict */
+    .compare-verdict { background: #F5F3EF; border-radius: 12px; padding: 16px 20px; margin-top: 4px; }
+    .compare-verdict h3 { font-size: 0.9rem; font-weight: 600; color: #1C3C35; margin: 0 0 10px; }
+    .verdict-row { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 7px; font-size: 0.82rem; color: #5C6B66; }
+    .verdict-row .vi { font-size: 1rem; flex-shrink: 0; }
+
+    /* Score explanation */
+    .score-explain { font-size: 0.75rem; color: #9BA8A3; margin-top: 12px; padding: 10px 12px; background: #EAF0EE; border-radius: 8px; line-height: 1.5; }
+
+    #compare-loading { display: none; text-align: center; padding: 48px; color: #9BA8A3; font-size: 0.85rem; }
+    #compare-error { display: none; color: #c0392b; font-size: 0.85rem; padding: 12px; background: #fdf2f2; border-radius: 8px; margin-bottom: 14px; }
+
+    @media (max-width: 700px) {
+        #compare-wrap { padding: 20px 16px; }
+        .compare-inputs { grid-template-columns: 1fr; }
+        .compare-inputs .vs { display: none; }
+        .compare-grid { grid-template-columns: 1fr; }
+        .stat-grid { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="compare-wrap">
+    <div class="compare-header">
+        <h1>Compare two areas.</h1>
+        <p>Explore and compare places at different geographical scales.</p>
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="address">&#8982; Address vs Address</button>
+        <button class="mode-tab" data-mode="neighbourhood">&#9906; Neighbourhood</button>
+        <button class="mode-tab" data-mode="city">&#127960; City vs City</button>
+        <button class="mode-tab" data-mode="country">&#127758; Country vs Country</button>
+    </div>
+    <div class="mode-desc" id="mode-desc">
+        Enter two addresses or location names. Choose a search radius around each. EverydayRadius will compare the surrounding amenities using PostGIS spatial queries.
+    </div>
+
+    <div class="compare-inputs">
+        <div class="input-group">
+            <label id="label-a">Location A</label>
+            <input type="text" id="area-a" placeholder="e.g. 1 Grafton Street, Dublin" />
+        </div>
+        <div class="vs">VS</div>
+        <div class="input-group">
+            <label id="label-b">Location B</label>
+            <input type="text" id="area-b" placeholder="e.g. 10 O'Connell Street, Dublin" />
+        </div>
+    </div>
+
+    <!-- Radius row (shown for address/neighbourhood modes) -->
+    <div id="radius-controls" class="compare-controls">
+        <span class="radius-label">Radius:</span>
+        <button class="radius-btn active" data-r="0.5">500m</button>
+        <button class="radius-btn" data-r="1">1km</button>
+        <button class="radius-btn" data-r="2">2km</button>
+        <button class="radius-btn" data-r="5">5km</button>
+    </div>
+    <div style="margin-bottom:20px;">
+        <button id="compare-btn">Compare &rarr;</button>
+    </div>
+
+    <!-- Category weights panel (address/neighbourhood/city modes) -->
+    <div id="weights-panel">
+        <h4>&#9881; Scoring preferences — drag to adjust priority</h4>
+        <div id="weights-rows"></div>
+        <div class="weights-note">Scores are weighted averages of actual PostGIS amenity counts. Weights affect the overall score only — per-category bars always show raw scores.</div>
+    </div>
+
+    <div id="compare-error"></div>
+    <div id="compare-loading">Comparing areas&#8230;</div>
+
+    <!-- Map preview (shows both compared locations) -->
+    <div id="compare-map-wrap" style="display:none;">
+        <div id="compare-map"></div>
+    </div>
+
+    <div id="compare-results">
+        <div class="compare-grid" id="compare-grid"></div>
+        <div class="compare-verdict">
+            <h3>Verdict</h3>
+            <div id="verdict-content"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Mode descriptions ───────────────────────────────────────────────────────
+const MODE_INFO = {
+    address: {
+        desc: 'Enter two addresses or location names. Choose a search radius around each. EverydayRadius will compare the surrounding amenities using PostGIS spatial queries.',
+        labelA: 'Address A', labelB: 'Address B',
+        placeholderA: 'e.g. 1 Grafton Street, Dublin',
+        placeholderB: 'e.g. 10 O\'Connell Street, Dublin',
+        showRadius: true, showWeights: true, showAmenities: true,
+    },
+    neighbourhood: {
+        desc: 'Compare two neighbourhoods or small areas — in the same city or different cities. Uses PostGIS spatial queries to count amenities within the search radius.',
+        labelA: 'Neighbourhood A', labelB: 'Neighbourhood B',
+        placeholderA: 'e.g. Rathmines, Dublin',
+        placeholderB: 'e.g. Ranelagh, Dublin',
+        showRadius: true, showWeights: true, showAmenities: true,
+    },
+    city: {
+        desc: 'Compare two cities from any country. EverydayRadius uses a 5km radius around the city centre for amenity counts. Include the country name for cities outside Ireland (e.g. "Milan, Italy").',
+        labelA: 'City A', labelB: 'City B',
+        placeholderA: 'e.g. Dublin, Ireland',
+        placeholderB: 'e.g. Milan, Italy',
+        showRadius: false, showWeights: true, showAmenities: true,
+    },
+    country: {
+        desc: 'Country-level comparison using the REST Countries public API. Shows population, area, capital and region. Note: amenity scores are not available at country scale — EverydayRadius only scores local areas.',
+        labelA: 'Country A', labelB: 'Country B',
+        placeholderA: 'e.g. Ireland',
+        placeholderB: 'e.g. Germany',
+        showRadius: false, showWeights: false, showAmenities: false,
+    },
+};
+
+const CATEGORIES = ['food', 'supermarket', 'transport', 'park', 'shopping', 'school', 'nightlife', 'health'];
+const CAT_LABELS = {
+    food:'Food', supermarket:'Supermarket', transport:'Transport',
+    park:'Parks', shopping:'Shopping', school:'Education',
+    nightlife:'Nightlife', health:'Health',
+};
+// Target amenity density for a full 10/10: 0.25 amenities per km²
+// (e.g. 20 restaurants in a 5km-radius area = ~0.25/km² = 10/10)
+const DENSITY_TARGET = 0.25;
+const CAT_ICONS = {
+    food:'🍽️', supermarket:'🛒', transport:'🚌', park:'🌳',
+    shopping:'🛍️', school:'🎓', nightlife:'🌙', health:'➕',
+};
+
+let currentMode = 'address';
+let compareRadius = 0.5;
+let compareMap = null;
+let markerA = null, markerB = null;
+
+// Store last amenity compare results for re-scoring on weight change
+let lastDensityA = null, lastDensityB = null, lastNameA = null, lastNameB = null, lastRadius = 0.5;
+
+// Default weights (equal)
+const weights = {};
+CATEGORIES.forEach(c => { weights[c] = 1; });
+
+// ── Build weights UI ────────────────────────────────────────────────────────
+function buildWeightsUI() {
+    const container = document.getElementById('weights-rows');
+    container.innerHTML = CATEGORIES.map(cat => `
+        <div class="weight-row">
+            <label>${CAT_LABELS[cat]}</label>
+            <input type="range" min="0" max="4" step="1" value="1" data-cat="${cat}" id="w-${cat}">
+            <span class="weight-val" id="wv-${cat}">×1</span>
+        </div>
+    `).join('');
+    container.querySelectorAll('input[type=range]').forEach(input => {
+        input.addEventListener('input', () => {
+            const cat = input.dataset.cat;
+            weights[cat] = parseInt(input.value);
+            document.getElementById(`wv-${cat}`).textContent = `×${input.value}`;
+            // Re-score and re-render if we have stored density data
+            if (lastDensityA && lastDensityB) {
+                rerenderAmenityResults();
+            }
+        });
+    });
+}
+buildWeightsUI();
+
+// ── Mode tabs ───────────────────────────────────────────────────────────────
+document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        currentMode = tab.dataset.mode;
+        applyModeUI();
+        resetResults();
+    });
+});
+
+function applyModeUI() {
+    const info = MODE_INFO[currentMode];
+    document.getElementById('mode-desc').textContent = info.desc;
+    document.getElementById('label-a').textContent = info.labelA;
+    document.getElementById('label-b').textContent = info.labelB;
+    document.getElementById('area-a').placeholder = info.placeholderA;
+    document.getElementById('area-b').placeholder = info.placeholderB;
+    document.getElementById('radius-controls').style.display = info.showRadius ? 'flex' : 'none';
+    if (!info.showRadius) compareRadius = currentMode === 'city' ? 5 : compareRadius;
+    document.getElementById('weights-panel').style.display = info.showWeights ? 'block' : 'none';
+}
+
+// radius toggle for address/neighbourhood mode
+document.querySelectorAll('.radius-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.radius-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        compareRadius = parseFloat(btn.dataset.r);
+    });
+});
+
+document.getElementById('compare-btn').addEventListener('click', runCompare);
+document.getElementById('area-a').addEventListener('keydown', e => { if (e.key === 'Enter') runCompare(); });
+document.getElementById('area-b').addEventListener('keydown', e => { if (e.key === 'Enter') runCompare(); });
+
+function resetResults() {
+    document.getElementById('compare-results').style.display = 'none';
+    document.getElementById('compare-map-wrap').style.display = 'none';
+    document.getElementById('compare-error').style.display = 'none';
+    document.getElementById('compare-grid').innerHTML = '';
+    document.getElementById('verdict-content').innerHTML = '';
+    lastDensityA = null; lastDensityB = null; lastNameA = null; lastNameB = null;
+}
+
+// ── Leaflet compare map (initialised lazily) ────────────────────────────────
+// Map rendering: L.layerGroup, L.circleMarker, GeoJSON display
+function initCompareMap() {
+    if (compareMap) return;
+    compareMap = L.map('compare-map').setView([53.4, -8.0], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, crossOrigin: '',
+    }).addTo(compareMap);
+}
+
+function updateCompareMap(locA, locB) {
+    initCompareMap();
+    document.getElementById('compare-map-wrap').style.display = 'block';
+    setTimeout(() => compareMap.invalidateSize(), 10);
+
+    if (markerA) compareMap.removeLayer(markerA);
+    if (markerB) compareMap.removeLayer(markerB);
+
+    markerA = L.circleMarker([locA.lat, locA.lon], {
+        radius: 10, fillColor: '#1C3C35', color: 'white', weight: 2, fillOpacity: 0.9,
+    }).addTo(compareMap).bindTooltip('Area A: ' + locA.name, {permanent: false});
+
+    markerB = L.circleMarker([locB.lat, locB.lon], {
+        radius: 10, fillColor: '#4a7fb5', color: 'white', weight: 2, fillOpacity: 0.9,
+    }).addTo(compareMap).bindTooltip('Area B: ' + locB.name, {permanent: false});
+
+    const bounds = L.latLngBounds([[locA.lat, locA.lon], [locB.lat, locB.lon]]);
+    compareMap.fitBounds(bounds.pad(0.4));
+}
+
+// ── Geocoding ───────────────────────────────────────────────────────────────
+async function geocode(query, appendIreland) {
+    const suffix = appendIreland ? ', Ireland' : '';
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query + suffix)}&format=json&limit=1`;
+    const r = await fetch(url, {headers: {'Accept-Language': 'en'}});
+    const data = await r.json();
+    if (!data.length) throw new Error(`Could not find "${query}"`);
+    return {lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), name: data[0].display_name.split(',').slice(0,2).join(',').trim()};
+}
+
+async function geocodeCity(query) {
+    // Request multiple results, prefer city/town administrative entries
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`;
+    const r = await fetch(url, {headers: {'Accept-Language': 'en'}});
+    const data = await r.json();
+    if (!data.length) throw new Error(`Could not find "${query}"`);
+    // Prefer results tagged as city, town, or administrative boundary
+    const preferred = data.find(d => ['city','town','village','municipality','administrative'].includes(d.type))
+                   || data.find(d => d.class === 'boundary' || d.class === 'place')
+                   || data[0];
+    // Build a clean label: "City, Country"
+    const addr = preferred.address || {};
+    const cityName = addr.city || addr.town || addr.village || addr.municipality || preferred.display_name.split(',')[0];
+    const country = addr.country || preferred.display_name.split(',').slice(-1)[0];
+    const label = country ? `${cityName}, ${country.trim()}` : cityName;
+    return {lat: parseFloat(preferred.lat), lon: parseFloat(preferred.lon), name: label};
+}
+
+// ── Country data (Django proxy → World Bank API) ────────────────────────────
+async function getCountryData(name) {
+    const r = await fetch(`/api/country/?name=${encodeURIComponent(name)}`);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || `Country not found: "${name}"`);
+    return data;
+}
+
+// ── Amenity density (PostGIS) ───────────────────────────────────────────────
+async function getDensity(lat, lon, radius) {
+    const r = await fetch(`/api/pois/density/?lat=${lat}&lon=${lon}&radius=${radius}`);
+    return r.json();
+}
+
+function scoreFromDensity(density, useWeights, radius) {
+    const area = Math.PI * radius * radius;  // km²
+    const scores = {};
+    density.forEach(d => {
+        const densityPerKm2 = d.count / area;
+        scores[d.category] = Math.min(10, Math.round((densityPerKm2 / DENSITY_TARGET) * 10));
+    });
+    let weightedSum = 0, totalWeight = 0;
+    CATEGORIES.forEach(cat => {
+        const s = scores[cat] || 0;
+        const w = useWeights ? (weights[cat] || 1) : 1;
+        weightedSum += s * w;
+        totalWeight += w;
+    });
+    const overall = totalWeight > 0 ? Math.round(weightedSum / totalWeight) : 0;
+    return {scores, overall, density};
+}
+
+// ── Render amenity card ─────────────────────────────────────────────────────
+function renderAmenityCard(containerId, label, scoreData, colorClass) {
+    const allCats = CATEGORIES;
+    const bars = allCats.map(cat => {
+        const score = scoreData.scores[cat] || 0;
+        return `<div class="sc-row">
+            <span class="sc-label">${CAT_LABELS[cat]}</span>
+            <div class="sc-bar-wrap"><div class="sc-bar ${colorClass}" style="width:${score*10}%"></div></div>
+            <span class="sc-score">${score}/10</span>
+        </div>`;
+    }).join('');
+    return `
+        <div class="compare-card">
+            <div class="compare-card-header">
+                <div class="area-label">${label}</div>
+                <div class="area-name" title="${scoreData.name || ''}">${(scoreData.name || '—').length > 30 ? (scoreData.name || '—').slice(0, 30) + '…' : (scoreData.name || '—')}</div>
+                <div class="area-score">${scoreData.overall}<span> / 10</span></div>
+            </div>
+            <div class="compare-card-body">${bars}</div>
+            <div class="score-explain">Score = weighted average of category scores. Each category score = min(10, (count ÷ area_km²) ÷ 0.25 × 10), where 0.25 amenities/km² = full 10/10. Scores are density-normalised so smaller cities compare fairly with larger ones.</div>
+        </div>`;
+}
+
+// ── Render country card ─────────────────────────────────────────────────────
+function renderCountryCard(label, country) {
+    const name = country.name || '—';
+    const population = country.population ? country.population.toLocaleString() : '—';
+    const area = country.area_km2 ? country.area_km2.toLocaleString() + ' km²' : '—';
+    const capital = country.capital || '—';
+    const region = country.region || '—';
+    const income = country.income_level || '—';
+    const iso2 = country.iso2 || '';
+    const flag = iso2 ? `<span style="font-size:1.6rem;margin-right:6px;">${iso2ToFlag(iso2)}</span>` : '';
+    return `
+        <div class="compare-card">
+            <div class="compare-card-header">
+                <div class="area-label">${label}</div>
+                <div class="area-name">${flag}${name}</div>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-item"><div class="stat-label">Population</div><div class="stat-value">${population}</div></div>
+                <div class="stat-item"><div class="stat-label">Area</div><div class="stat-value">${area}</div></div>
+                <div class="stat-item"><div class="stat-label">Capital</div><div class="stat-value">${capital}</div></div>
+                <div class="stat-item"><div class="stat-label">Region</div><div class="stat-value">${region}</div></div>
+                <div class="stat-item"><div class="stat-label">Income Level</div><div class="stat-value">${income}</div></div>
+                <div class="stat-item"><div class="stat-label">ISO Code</div><div class="stat-value">${iso2 || '—'}</div></div>
+            </div>
+            <div class="score-explain">Data source: World Bank API. Country-level comparisons do not include amenity scores — EverydayRadius only scores local areas using PostGIS spatial queries.</div>
+        </div>`;
+}
+
+function iso2ToFlag(iso2) {
+    return iso2.toUpperCase().split('').map(c => String.fromCodePoint(c.charCodeAt(0) + 127397)).join('');
+}
+
+// ── Verdict builder (amenity modes) ────────────────────────────────────────
+function buildAmenityVerdict(nameA, nameB, sdA, sdB) {
+    const lines = [];
+
+    // Overall score line
+    const diff = Math.abs(sdA.overall - sdB.overall);
+    if (diff === 0) {
+        lines.push({icon: '⚖️', text: `Both areas score equally overall (${sdA.overall}/10).`});
+    } else {
+        const winner = sdA.overall > sdB.overall ? nameA : nameB;
+        lines.push({icon: '🏆', text: `<strong>${winner}</strong> scores higher overall (${Math.max(sdA.overall, sdB.overall)}/10 vs ${Math.min(sdA.overall, sdB.overall)}/10).`});
+    }
+
+    // Determine if the user has expressed any preference (any weight > 1)
+    const hasPreference = CATEGORIES.some(c => (weights[c] || 1) >= 2);
+
+    CATEGORIES.forEach(cat => {
+        const w = weights[cat] || 1;
+        if (w === 0) return; // user excluded this category — skip
+        const a = sdA.scores[cat] || 0, b = sdB.scores[cat] || 0;
+        const catDiff = Math.abs(a - b);
+
+        // Show if: user weighted this category (≥2) and there's any difference,
+        // OR no preference set and there's a large difference (≥3, existing behaviour)
+        const show = w >= 2 ? catDiff >= 1 : catDiff >= 3;
+        if (!show) return;
+
+        const better = a >= b ? nameA : nameB;
+        const worse  = a >= b ? nameB : nameA;
+        const hi = Math.max(a, b), lo = Math.min(a, b);
+
+        let text;
+        if (a === b) {
+            text = `Both areas score equally for ${CAT_LABELS[cat].toLowerCase()} (${a}/10)${w >= 2 ? ' — a priority category for you' : ''}.`;
+        } else if (w >= 2) {
+            text = `<strong>${better}</strong> is better for ${CAT_LABELS[cat].toLowerCase()} (${hi}/10 vs ${lo}/10) — this is a priority category for you.`;
+        } else {
+            text = `<strong>${better}</strong> is significantly better for ${CAT_LABELS[cat].toLowerCase()} (${hi}/10 vs ${lo}/10).`;
+        }
+        lines.push({icon: CAT_ICONS[cat] || '📍', text});
+    });
+
+    // Footer note if preference-driven
+    if (hasPreference) {
+        lines.push({icon: 'ℹ️', text: 'Verdict highlights your priority categories first. Adjust sliders to change what matters most.'});
+    } else if (lines.length === 1 && diff === 0) {
+        lines.push({icon: 'ℹ️', text: 'The two areas are very similar in amenity provision.'});
+    }
+
+    return lines.map(l => `<div class="verdict-row"><span class="vi">${l.icon}</span><span>${l.text}</span></div>`).join('');
+}
+
+// ── Country verdict ─────────────────────────────────────────────────────────
+function buildCountryVerdict(cA, cB) {
+    const nameA = cA.name || 'Country A';
+    const nameB = cB.name || 'Country B';
+    const lines = [];
+    if (cA.population && cB.population) {
+        const bigger = cA.population > cB.population ? nameA : nameB;
+        lines.push({icon: '👥', text: `<strong>${bigger}</strong> has the larger population (${Math.max(cA.population, cB.population).toLocaleString()} vs ${Math.min(cA.population, cB.population).toLocaleString()}).`});
+    }
+    if (cA.area_km2 && cB.area_km2) {
+        const larger = cA.area_km2 > cB.area_km2 ? nameA : nameB;
+        lines.push({icon: '🗺️', text: `<strong>${larger}</strong> has the larger land area (${Math.max(cA.area_km2, cB.area_km2).toLocaleString()} km² vs ${Math.min(cA.area_km2, cB.area_km2).toLocaleString()} km²).`});
+    }
+    if (cA.region && cB.region) {
+        if (cA.region === cB.region) {
+            lines.push({icon: '🌍', text: `Both countries are in the <strong>${cA.region}</strong> region.`});
+        } else {
+            lines.push({icon: '🌍', text: `${nameA} is in <strong>${cA.region}</strong>; ${nameB} is in <strong>${cB.region}</strong>.`});
+        }
+    }
+    lines.push({icon: 'ℹ️', text: 'Country-level comparison uses the World Bank API. Amenity scoring requires a local area search — switch to Address or Neighbourhood mode.'});
+    return lines.map(l => `<div class="verdict-row"><span class="vi">${l.icon}</span><span>${l.text}</span></div>`).join('');
+}
+
+// ── Main compare function ───────────────────────────────────────────────────
+async function runCompare() {
+    const qA = document.getElementById('area-a').value.trim();
+    const qB = document.getElementById('area-b').value.trim();
+    const errEl = document.getElementById('compare-error');
+    errEl.style.display = 'none';
+
+    if (!qA || !qB) {
+        errEl.textContent = `Please enter both ${currentMode === 'country' ? 'countries' : 'locations'}.`;
+        errEl.style.display = 'block';
+        return;
+    }
+
+    document.getElementById('compare-loading').style.display = 'block';
+    document.getElementById('compare-results').style.display = 'none';
+    document.getElementById('compare-grid').innerHTML = '';
+    document.getElementById('verdict-content').innerHTML = '';
+
+    try {
+        if (currentMode === 'country') {
+            await runCountryCompare(qA, qB);
+        } else {
+            await runAmenityCompare(qA, qB);
+        }
+    } catch(e) {
+        document.getElementById('compare-loading').style.display = 'none';
+        errEl.textContent = e.message || 'Something went wrong. Try again.';
+        errEl.style.display = 'block';
+    }
+}
+
+async function runAmenityCompare(qA, qB) {
+    const radius = currentMode === 'city' ? 5 : compareRadius;
+    const appendIreland = currentMode === 'address' || currentMode === 'neighbourhood';
+    const [locA, locB] = currentMode === 'city'
+        ? await Promise.all([geocodeCity(qA), geocodeCity(qB)])
+        : await Promise.all([geocode(qA, appendIreland), geocode(qB, appendIreland)]);
+
+    updateCompareMap(locA, locB);
+
+    const [densA, densB] = await Promise.all([getDensity(locA.lat, locA.lon, radius), getDensity(locB.lat, locB.lon, radius)]);
+
+    // Store for weight-change re-rendering
+    lastDensityA = densA.density || [];
+    lastDensityB = densB.density || [];
+    lastNameA = locA.name;
+    lastNameB = locB.name;
+    lastRadius = radius;
+
+    rerenderAmenityResults();
+    document.getElementById('compare-loading').style.display = 'none';
+    document.getElementById('compare-results').style.display = 'block';
+}
+
+function rerenderAmenityResults() {
+    const sdA = scoreFromDensity(lastDensityA, true, lastRadius);
+    const sdB = scoreFromDensity(lastDensityB, true, lastRadius);
+    sdA.name = lastNameA; sdB.name = lastNameB;
+
+    const grid = document.getElementById('compare-grid');
+    grid.innerHTML = renderAmenityCard('Area A', 'Area A', sdA, 'a') + renderAmenityCard('Area B', 'Area B', sdB, 'b');
+
+    document.getElementById('verdict-content').innerHTML = buildAmenityVerdict(
+        lastNameA.split(',')[0], lastNameB.split(',')[0], sdA, sdB
+    );
+    document.getElementById('compare-results').style.display = 'block';
+}
+
+async function runCountryCompare(qA, qB) {
+    const [cA, cB] = await Promise.all([getCountryData(qA), getCountryData(qB)]);
+
+    // Use World Bank lat/lon directly (no geocoding needed)
+    try {
+        const latA = parseFloat(cA.latitude), lonA = parseFloat(cA.longitude);
+        const latB = parseFloat(cB.latitude), lonB = parseFloat(cB.longitude);
+        if (!isNaN(latA) && !isNaN(latB)) {
+            updateCompareMap(
+                {lat: latA, lon: lonA, name: cA.name},
+                {lat: latB, lon: lonB, name: cB.name}
+            );
+        }
+    } catch {}
+
+    const grid = document.getElementById('compare-grid');
+    grid.innerHTML = renderCountryCard('Country A', cA) + renderCountryCard('Country B', cB);
+    document.getElementById('verdict-content').innerHTML = buildCountryVerdict(cA, cB);
+    document.getElementById('compare-loading').style.display = 'none';
+    document.getElementById('compare-results').style.display = 'block';
+}
+</script>
+{% endblock %}

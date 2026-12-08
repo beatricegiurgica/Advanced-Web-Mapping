@@ -1,0 +1,45 @@
+{% extends "neighbourhoods/base.html" %}
+{% block title %}Register — EverydayRadius{% endblock %}
+
+{% block content %}
+<div style="max-width:420px;margin:60px auto;padding:0 20px;">
+    <div style="background:white;border:1px solid #E8E4DC;border-radius:16px;padding:36px;">
+        <h1 style="font-size:1.6rem;font-weight:700;color:#1C3C35;margin:0 0 6px;">Create an account.</h1>
+        <p style="color:#9BA8A3;font-size:0.9rem;margin:0 0 28px;">Save your favourite neighbourhood spots.</p>
+
+        {% if error %}
+        <div style="background:#fdf2f2;border:1px solid #f5c6cb;color:#c0392b;padding:10px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:18px;">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="margin-bottom:16px;">
+                <label style="display:block;font-size:0.82rem;font-weight:600;color:#1C3C35;margin-bottom:5px;">Username</label>
+                <input type="text" name="username" required autofocus
+                    style="width:100%;padding:10px 12px;border:1px solid #D4CFC6;border-radius:8px;font-size:0.9rem;box-sizing:border-box;">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block;font-size:0.82rem;font-weight:600;color:#1C3C35;margin-bottom:5px;">Password</label>
+                <input type="password" name="password1" required
+                    style="width:100%;padding:10px 12px;border:1px solid #D4CFC6;border-radius:8px;font-size:0.9rem;box-sizing:border-box;">
+            </div>
+            <div style="margin-bottom:24px;">
+                <label style="display:block;font-size:0.82rem;font-weight:600;color:#1C3C35;margin-bottom:5px;">Confirm password</label>
+                <input type="password" name="password2" required
+                    style="width:100%;padding:10px 12px;border:1px solid #D4CFC6;border-radius:8px;font-size:0.9rem;box-sizing:border-box;">
+                <p style="font-size:0.75rem;color:#9BA8A3;margin:5px 0 0;">At least 8 characters.</p>
+            </div>
+            <button type="submit"
+                style="width:100%;padding:11px;background:#1C3C35;color:white;border:none;border-radius:8px;font-size:0.9rem;font-weight:600;cursor:pointer;">
+                Create account
+            </button>
+        </form>
+
+        <p style="text-align:center;margin-top:20px;font-size:0.85rem;color:#9BA8A3;">
+            Already have an account? <a href="/accounts/login/" style="color:#1C3C35;font-weight:600;">Log in</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

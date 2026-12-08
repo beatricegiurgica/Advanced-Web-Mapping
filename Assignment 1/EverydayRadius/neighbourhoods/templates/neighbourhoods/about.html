@@ -1,0 +1,88 @@
+{% extends 'neighbourhoods/base.html' %}
+{% block title %}About — EverydayRadius{% endblock %}
+{% block nav_about %}active{% endblock %}
+{% block bnav_about %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+    #about-wrap { padding: 32px; max-width: 760px; }
+    h1 { font-size: 1.8rem; font-weight: 600; color: #1C3C35; margin-bottom: 8px; }
+    h2 { font-size: 1.1rem; font-weight: 600; color: #1C3C35; margin: 28px 0 10px; }
+    p { font-size: 0.88rem; color: #5C6B66; line-height: 1.6; }
+    .stack-pill {
+        display: inline-block; background: #EAF0EE; border-radius: 20px;
+        padding: 4px 12px; font-size: 0.78rem; color: #1C3C35;
+        font-weight: 500; margin: 3px;
+    }
+    .endpoint-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+    .endpoint-table th { text-align: left; padding: 8px 10px; background: #F5F3EF; color: #1C3C35; font-weight: 600; border-bottom: 1px solid #E8E4DC; }
+    .endpoint-table td { padding: 8px 10px; border-bottom: 1px solid #F0EDE8; color: #5C6B66; vertical-align: top; }
+    .endpoint-table tr:last-child td { border-bottom: none; }
+    code { background: #F5F3EF; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; color: #1C3C35; }
+    @media (max-width: 600px) { #about-wrap { padding: 20px 16px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="about-wrap">
+    <h1>About EverydayRadius</h1>
+    <p>
+        EverydayRadius is a Location-Based Services application built as part of the
+        Advanced Web Mapping module at Technological University Dublin (Year 4, Semester 1 2026/27).
+        It lets you discover the everyday places that make a neighbourhood yours —
+        food, transport, parks, schools and more — within a real spatial radius on a live map.
+    </p>
+
+    <h2>Tech Stack</h2>
+    <div>
+        <span class="stack-pill">Django 5.2</span>
+        <span class="stack-pill">GeoDjango</span>
+        <span class="stack-pill">Django REST Framework</span>
+        <span class="stack-pill">PostgreSQL 16</span>
+        <span class="stack-pill">PostGIS 3.4</span>
+        <span class="stack-pill">Leaflet.js 1.9</span>
+        <span class="stack-pill">OpenStreetMap</span>
+        <span class="stack-pill">Bootstrap 5</span>
+        <span class="stack-pill">Docker</span>
+        <span class="stack-pill">Nginx</span>
+        <span class="stack-pill">PWA</span>
+        <span class="stack-pill">Cordova (Android)</span>
+        <span class="stack-pill">Azure</span>
+    </div>
+
+    <h2>Spatial Queries</h2>
+    <p>Five PostGIS spatial queries are implemented:</p>
+    <table class="endpoint-table">
+        <tr><th>Query</th><th>Method</th><th>Endpoint</th></tr>
+        <tr><td>ST_DWithin radius search</td><td>GET</td><td><code>/api/pois/radius/</code></td></tr>
+        <tr><td>Nearest N places</td><td>GET</td><td><code>/api/pois/nearest/</code></td></tr>
+        <tr><td>Within drawn polygon</td><td>POST</td><td><code>/api/pois/within-polygon/</code></td></tr>
+        <tr><td>ST_DWithin on geography type (GiST-indexed)</td><td>GET</td><td><code>/api/pois/dwithin/</code></td></tr>
+        <tr><td>Category density within radius</td><td>GET</td><td><code>/api/pois/density/</code></td></tr>
+    </table>
+
+    <h2>API Endpoints</h2>
+    <table class="endpoint-table">
+        <tr><th>Endpoint</th><th>Methods</th><th>Description</th></tr>
+        <tr><td><code>/api/pois/</code></td><td>GET, POST</td><td>List/create POIs; filter by category, search, ordering</td></tr>
+        <tr><td><code>/api/pois/&lt;id&gt;/</code></td><td>GET, PUT, PATCH, DELETE</td><td>Single POI detail/update/delete</td></tr>
+        <tr><td><code>/api/pois/radius/</code></td><td>GET</td><td>POIs within radius (km) ordered by distance</td></tr>
+        <tr><td><code>/api/pois/nearest/</code></td><td>GET</td><td>N nearest POIs</td></tr>
+        <tr><td><code>/api/pois/within-polygon/</code></td><td>POST</td><td>POIs inside a GeoJSON polygon</td></tr>
+        <tr><td><code>/api/pois/dwithin/</code></td><td>GET</td><td>ST_DWithin on geography cast (GiST-indexed)</td></tr>
+        <tr><td><code>/api/pois/density/</code></td><td>GET</td><td>Category count density within radius</td></tr>
+        <tr><td><code>/api/saved/</code></td><td>GET, POST</td><td>Session-based saved places</td></tr>
+        <tr><td><code>/api/saved/&lt;poi_id&gt;/</code></td><td>DELETE</td><td>Remove a saved place</td></tr>
+        <tr><td><code>/health/</code></td><td>GET</td><td>Health check — returns PostGIS version</td></tr>
+    </table>
+
+    <h2>Architecture</h2>
+    <p>
+        The browser (or Cordova WebView) communicates with Gunicorn via Nginx, which also serves
+        static files directly from the shared Docker volume. Gunicorn passes requests to Django,
+        which queries PostGIS using GeoDjango's ORM or raw SQL. The PostGIS GiST index on the
+        <code>location</code> field is used by spatial distance queries. All components run in
+        separate Docker containers on an isolated internal network, deployed to Azure.
+    </p>
+</div>
+{% endblock %}

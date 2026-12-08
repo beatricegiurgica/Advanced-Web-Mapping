@@ -1,0 +1,26 @@
+{
+  "name": "EverydayRadius",
+  "short_name": "EverydayR",
+  "description": "Discover the everyday places that make a neighbourhood yours.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F3EF",
+  "theme_color": "#1C3C35",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/neighbourhoods/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/neighbourhoods/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["navigation", "lifestyle", "travel"],
+  "screenshots": []
+}
